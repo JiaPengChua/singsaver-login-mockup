@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SingSaver - Save, Protect and Grow Your Money</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230C6C9D'/></svg>">
+<style>
+/* ============================================================ tokens
+   Palette lifted from the MHG x Ada demo (mhg-singsaver-ada-demo.fly.dev),
+   plus the dark-green login canvas from the SingSaver login screenshot. */
+:root {
+  --primary: #0C6C9D;
+  --mid: #006B97;
+  --deep: #004A68;
+  --accent: #77AA42;
+  --accent-light: #48BED9;
+  --tint-a: #E0F4F8;
+  --tint-b: #E8F5E9;
+  --ink: #212529;
+  --grey: #6E6B69;
+  --line: #D7DBDF;
+  --bg: #F1F3F5;
+  --login-canvas: #0B2E22;   /* SingSaver login page green */
+  --radius: 14px;
+  --shadow-sm: 0 1px 2px rgba(0,74,104,.06), 0 2px 8px rgba(0,74,104,.06);
+  --shadow-md: 0 4px 12px rgba(0,74,104,.10), 0 12px 32px rgba(0,74,104,.10);
+  --shadow-lg: 0 12px 28px rgba(0,74,104,.16), 0 32px 64px rgba(0,74,104,.16);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: var(--font); color: var(--ink); background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* screens */
+.screen { display: none; }
+.screen.on { display: block; }
+
+/* ============================================================ wordmark
+   Text-built "SingSaver" lockup with the leaf swoosh over the v. */
+.wordmark {
+  font-size: 27px; font-weight: 800; letter-spacing: -.02em;
+  line-height: 1; white-space: nowrap; user-select: none;
+}
+.wordmark .wm-a { color: var(--primary); }
+.wordmark .wm-b { color: var(--accent); }
+.wordmark .wm-v { position: relative; display: inline-block; }
+.wordmark .wm-v::after {
+  content: ""; position: absolute; left: -3px; top: -.42em;
+  width: .78em; height: .62em;
+  border: .1em solid var(--accent);
+  border-top-color: transparent; border-left-color: transparent;
+  border-radius: 62% 8% 62% 8%;
+  transform: rotate(-18deg);
+  pointer-events: none;
+}
+.wordmark.inv .wm-a, .wordmark.inv .wm-b { color: #fff; }
+.wordmark.inv .wm-v::after { border-color: transparent #fff #fff transparent; }
+.wordmark.lg { font-size: 44px; }
+
+/* ============================================================== header */
+.topbar { position: sticky; top: 0; z-index: 60; background: #fff; border-bottom: 1px solid var(--line); }
+.topbar-inner { display: flex; align-items: center; gap: 32px; height: 68px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.brand-sep { width: 1px; height: 22px; background: var(--line); }
+.brand-market {
+  font-size: 12px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--grey);
+}
+.nav { display: flex; gap: 26px; flex: 1; }
+.nav a {
+  font-size: 14.5px; font-weight: 600; color: var(--ink);
+  padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.nav a:hover { color: var(--primary); border-bottom-color: var(--primary); text-decoration: none; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+.btn {
+  font-family: var(--font); font-size: 14px; font-weight: 700;
+  border-radius: 999px; padding: 10px 20px; border: 1px solid transparent;
+  cursor: pointer; transition: filter .15s ease, background .15s ease;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn:disabled { opacity: .55; cursor: not-allowed; filter: none; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-ghost { background: #fff; color: var(--primary); border-color: var(--primary); }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-sm { padding: 7px 14px; font-size: 13px; }
+
+/* account icon in the header, as on singsaver.com.sg */
+.acct-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 0; cursor: pointer;
+  background: var(--primary); color: #fff;
+  display: grid; place-items: center;
+}
+.acct-icon:hover { filter: brightness(1.08); }
+.acct-icon svg { width: 22px; height: 22px; }
+
+.user-chip {
+  display: none; align-items: center; gap: 10px;
+  background: var(--tint-a); border: 1px solid #BFE3EC;
+  border-radius: 999px; padding: 5px 6px 5px 14px;
+}
+.user-chip.on { display: flex; }
+.user-chip .who { font-size: 13.5px; font-weight: 700; color: var(--deep); line-height: 1.2; }
+.user-chip .who small { display: block; font-weight: 500; color: var(--grey); font-size: 11.5px; }
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--primary); color: #fff;
+  display: grid; place-items: center; font-size: 13px; font-weight: 800;
+}
+
+/* ================================================================ hero */
+.hero {
+  background: linear-gradient(135deg, var(--deep) 0%, var(--mid) 55%, var(--primary) 100%);
+  color: #fff; padding: 64px 0 96px; position: relative; overflow: hidden;
+}
+.hero::after {
+  content: ""; position: absolute; right: -180px; top: -140px;
+  width: 560px; height: 560px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(119,170,66,.28) 0%, rgba(119,170,66,0) 70%);
+  pointer-events: none;
+}
+.hero .wrap { position: relative; z-index: 2; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px; padding: 6px 14px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .04em; margin-bottom: 20px;
+}
+.eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-light); }
+.hero h1 {
+  margin: 0 0 12px; font-size: clamp(30px, 4.4vw, 46px); font-weight: 800;
+  letter-spacing: -.02em; line-height: 1.12; max-width: 15ch;
+}
+.hero .sub {
+  margin: 0 0 30px; font-size: clamp(16px, 1.7vw, 19px);
+  color: rgba(255,255,255,.86); max-width: 48ch;
+}
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-cta .btn-light { background: #fff; color: var(--primary); }
+.hero-cta .btn-outline { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); }
+
+/* search shell (static in this mockup - no assistant backend) */
+.search-shell { max-width: 780px; margin-top: 28px; }
+.searchbar {
+  display: flex; align-items: center; gap: 10px;
+  background: #fff; border-radius: var(--radius);
+  padding: 8px 8px 8px 18px; box-shadow: var(--shadow-lg);
+}
+.searchbar .spark { flex-shrink: 0; color: var(--primary); display: grid; place-items: center; }
+.searchbar input {
+  flex: 1; border: 0; outline: 0; font-family: var(--font);
+  font-size: 16.5px; color: var(--ink); padding: 14px 0; background: transparent; min-width: 0;
+}
+.searchbar input::placeholder { color: #9AA2A8; }
+.searchbar .btn { flex-shrink: 0; padding: 12px 24px; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip {
+  background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.30);
+  color: #fff; border-radius: 999px; padding: 7px 15px;
+  font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: var(--font);
+  transition: background .15s ease;
+}
+.chip:hover { background: rgba(255,255,255,.26); }
+.hero-note { margin-top: 18px; font-size: 12.5px; color: rgba(255,255,255,.66); }
+
+/* ========================================================== sections */
+.section { padding: 56px 0; }
+.section.tint { background: var(--bg); }
+.section-head { margin-bottom: 26px; }
+.section-head h2 {
+  margin: 0 0 6px; font-size: clamp(22px, 2.6vw, 29px);
+  font-weight: 800; letter-spacing: -.015em; color: var(--deep);
+}
+.section-head p { margin: 0; color: var(--grey); font-size: 15.5px; }
+
+.cat-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.cat {
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 12px; text-align: center; cursor: pointer; font-family: var(--font);
+  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.cat:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.cat .ico { font-size: 22px; margin-bottom: 7px; display: block; }
+.cat .label { font-size: 13.4px; font-weight: 700; color: var(--deep); }
+
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pcard {
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  overflow: hidden; box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.pcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.pcard .art {
+  height: 84px; position: relative; display: flex; align-items: flex-end; padding: 10px 12px;
+}
+.pcard .art .issuer {
+  font-size: 11px; font-weight: 800; letter-spacing: .07em;
+  text-transform: uppercase; color: rgba(255,255,255,.85);
+}
+.pcard .art .chipart {
+  position: absolute; top: 12px; left: 12px; width: 26px; height: 19px;
+  border-radius: 4px; background: linear-gradient(135deg, #F4D58D, #D9A441);
+}
+.pcard .body { padding: 12px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.pcard h4 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--deep); line-height: 1.25; }
+.pcard .tagline { margin: 0; font-size: 12.6px; color: var(--grey); line-height: 1.4; }
+.pcard .offer {
+  background: var(--tint-b); border: 1px solid #CDE6CF; color: #3C6B23;
+  border-radius: 7px; padding: 6px 9px; font-size: 12.2px; font-weight: 700;
+}
+.pcard .meta { font-size: 11.6px; color: var(--grey); line-height: 1.5; }
+.pcard .cta { margin-top: auto; padding-top: 4px; }
+.pcard .cta .btn { width: 100%; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.stat {
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 22px 18px; text-align: center;
+}
+.stat .n {
+  font-size: clamp(24px, 3vw, 33px); font-weight: 800; color: var(--primary);
+  letter-spacing: -.02em; line-height: 1.1;
+}
+.stat .l { font-size: 13px; color: var(--grey); margin-top: 6px; line-height: 1.45; }
+
+/* signed-in welcome strip on the home screen */
+.welcome {
+  display: none;
+  background: var(--tint-b); border-bottom: 1px solid #CDE6CF;
+  color: #35601E; font-size: 13.6px;
+}
+.welcome.on { display: block; }
+.welcome .wrap { display: flex; align-items: center; gap: 10px; padding: 11px 24px; flex-wrap: wrap; }
+.welcome b { color: #2C5218; }
+.welcome code {
+  background: #fff; border: 1px solid #CDE6CF; border-radius: 5px;
+  padding: 1px 6px; font-size: 12.4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ============================================================== footer */
+.footer { background: var(--deep); color: rgba(255,255,255,.72); padding: 48px 0 28px; font-size: 13.6px; }
+.footer-cols {
+  display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 28px;
+  padding-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,.14);
+}
+.footer h5 {
+  margin: 0 0 12px; font-size: 12.5px; letter-spacing: .07em;
+  text-transform: uppercase; color: #fff; font-weight: 800;
+}
+.footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.footer a { color: rgba(255,255,255,.72); }
+.footer a:hover { color: #fff; }
+.footer .blurb { margin: 14px 0 0; line-height: 1.65; max-width: 34ch; }
+.footer-base {
+  padding-top: 20px; display: flex; justify-content: space-between;
+  gap: 18px; flex-wrap: wrap; font-size: 12.4px; color: rgba(255,255,255,.55);
+}
+
+/* ========================================= screen 2: SingSaver login */
+.login-page {
+  min-height: 100vh; background: var(--login-canvas);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 56px 20px 24px;
+}
+.login-page .mark { margin-bottom: 34px; }
+.login-card {
+  background: #fff; border-radius: 14px; width: 100%; max-width: 396px;
+  padding: 30px 26px 0; box-shadow: 0 18px 44px rgba(0,0,0,.28);
+}
+.login-card h2 { margin: 0 0 22px; font-size: 21px; font-weight: 800; text-align: center; color: var(--ink); }
+.google-btn {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; background: #fff; border: 1px solid #C9CDD1; border-radius: 8px;
+  padding: 13px 16px; font-family: var(--font); font-size: 16px; font-weight: 700;
+  color: var(--ink); cursor: pointer; transition: background .15s ease, border-color .15s ease;
+}
+.google-btn:hover { background: #F7F8F9; border-color: #A9AFB5; }
+.or-row {
+  display: flex; align-items: center; gap: 12px;
+  margin: 18px 0; color: var(--grey); font-size: 14px; font-weight: 600;
+}
+.or-row::before, .or-row::after { content: ""; flex: 1; height: 0; }
+.or-row span { margin: 0 auto; }
+.login-card input[type="email"] {
+  width: 100%; border: 1px solid #C9CDD1; border-radius: 8px;
+  padding: 14px 15px; font-family: var(--font); font-size: 16px; outline: 0;
+}
+.login-card input[type="email"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(12,108,157,.12); }
+.email-btn {
+  width: 100%; margin-top: 14px; background: var(--primary); color: #fff;
+  border: 0; border-radius: 8px; padding: 15px 16px;
+  font-family: var(--font); font-size: 16.5px; font-weight: 800; cursor: pointer;
+}
+.email-btn:hover { filter: brightness(1.06); }
+.email-btn:disabled { opacity: .55; cursor: not-allowed; filter: none; }
+.consent {
+  display: flex; gap: 12px; align-items: flex-start;
+  margin: 20px 0 22px; font-size: 13.6px; line-height: 1.5; color: var(--ink);
+}
+.consent input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--primary); }
+.login-legal {
+  border-top: 1px solid var(--line); margin: 0 -26px; padding: 18px 26px 22px;
+  text-align: center; font-size: 13.2px; color: var(--grey); line-height: 1.55;
+}
+.login-foot { margin-top: 26px; color: rgba(255,255,255,.62); font-size: 13px; text-align: center; }
+.login-err { color: #B3261E; font-size: 13px; margin: 10px 0 0; display: none; }
+.login-err.on { display: block; }
+.login-back {
+  background: none; border: 0; color: rgba(255,255,255,.7); cursor: pointer;
+  font-family: var(--font); font-size: 13.5px; margin-top: 14px; text-decoration: underline;
+}
+
+/* ============================== screen 3: Google account chooser */
+.g-page { min-height: 100vh; background: #F1F3F4; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+.g-card {
+  background: #fff; border-radius: 12px; width: 100%; max-width: 900px;
+  box-shadow: 0 1px 3px rgba(60,64,67,.20), 0 4px 14px rgba(60,64,67,.14); overflow: hidden;
+}
+.g-head {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 26px; border-bottom: 1px solid #DADCE0;
+  font-size: 15px; color: #3C4043; font-weight: 500;
+}
+.g-body { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 44px 46px 56px; }
+.g-body h1 { margin: 0 0 20px; font-size: 40px; font-weight: 400; color: #202124; letter-spacing: -.4px; }
+.g-body .to { margin: 0; font-size: 16px; color: #3C4043; }
+.g-acct {
+  display: flex; align-items: center; gap: 16px; width: 100%;
+  background: #fff; border: 0; border-top: 1px solid #DADCE0;
+  padding: 16px 8px; cursor: pointer; text-align: left; font-family: var(--font);
+}
+.g-acct:last-child { border-bottom: 1px solid #DADCE0; }
+.g-acct:hover { background: #F8F9FA; }
+.g-acct .g-av {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  background: var(--primary); color: #fff; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700;
+}
+.g-acct .g-nm { font-size: 15px; color: #202124; font-weight: 500; line-height: 1.35; }
+.g-acct .g-em { font-size: 13.5px; color: #5F6368; }
+.g-acct .g-ico { width: 34px; display: grid; place-items: center; color: #5F6368; }
+.g-busy { padding: 0 8px 6px; font-size: 13.5px; color: #5F6368; display: none; }
+.g-busy.on { display: block; }
+
+/* ================================================== demo marker
+   Published on a public URL, so the two imitation screens carry a visible
+   "not the real thing" label. Purely additive - it never covers a control. */
+.demo-tag {
+  position: fixed; left: 14px; bottom: 14px; z-index: 200;
+  background: rgba(0,0,0,.62); color: #fff;
+  border-radius: 999px; padding: 7px 14px;
+  font-size: 12px; font-weight: 700; letter-spacing: .03em;
+  pointer-events: none;
+}
+.demo-tag.dark { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.32); }
+
+/* ========================================================== responsive */
+@media (max-width: 980px) {
+  .nav { display: none; }
+  .cat-row { grid-template-columns: repeat(3, 1fr); }
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .footer-cols { grid-template-columns: 1fr 1fr; }
+  .g-body { grid-template-columns: 1fr; gap: 24px; padding: 32px 26px 40px; }
+  .g-body h1 { font-size: 32px; }
+}
+@media (max-width: 640px) {
+  .searchbar { flex-wrap: wrap; padding: 12px; }
+  .searchbar input { width: 100%; flex-basis: 100%; padding: 8px 0; }
+  .searchbar .btn { width: 100%; }
+  .cat-row { grid-template-columns: repeat(2, 1fr); }
+  .card-grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .footer-cols { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================================================= SCREEN 1: HOME -->
+<div class="screen" id="screen-home">
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="wordmark"><span class="wm-a">Sing</span><span class="wm-b">Sa<span class="wm-v">v</span>er</span></span>
+        <span class="brand-sep"></span>
+        <span class="brand-market">SingSaver SG</span>
+      </div>
+
+      <nav class="nav">
+        <a href="#cards">Credit Cards</a>
+        <a href="#cards">Insurance</a>
+        <a href="#cards">Loans</a>
+        <a href="#cards">Banking</a>
+        <a href="#cards">Investments</a>
+        <a href="#rewards">Reward Tracker</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="acct-icon" id="acctBtn" aria-label="Log in or sign up" title="Log in or sign up">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/>
+            <path d="M6.4 18.6a6.3 6.3 0 0 1 11.2 0"/>
+          </svg>
+        </button>
+        <div class="user-chip" id="userChip">
+          <span class="who" id="chipName"></span>
+          <span class="avatar" id="chipAvatar"></span>
+          <button class="btn btn-ghost btn-sm" id="signOutBtn">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Shown only after the login round-trip, and it reads the URL back out. -->
+  <div class="welcome" id="welcome">
+    <div class="wrap">
+      <span>Signed in as <b id="welcomeName">-</b>. Session picked up from the URL: <code id="welcomeUrl">-</code></span>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow"><span class="dot"></span> Singapore's No. 1 personal finance platform</span>
+      <h1>Save, Protect and Grow Your Money</h1>
+      <p class="sub">We have done the job for you and selected the best cards available in Singapore. Compare, apply and track your reward in one place.</p>
+
+      <div class="hero-cta">
+        <button class="btn btn-light" type="button">Compare Credit Cards &rarr;</button>
+        <button class="btn btn-outline" type="button">Explore Guides &amp; Tips</button>
+      </div>
+
+      <div class="search-shell">
+        <form class="searchbar" id="searchForm" autocomplete="off">
+          <span class="spark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
+              <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/>
+            </svg>
+          </span>
+          <input id="searchInput" type="text"
+                 placeholder="Ask about cards, cashback, or your reward status..."
+                 aria-label="Ask the SingSaver assistant">
+          <button class="btn btn-accent" type="submit">Ask</button>
+        </form>
+
+        <div class="suggestions" id="suggestions">
+          <button class="chip" type="button">Best cashback card for groceries</button>
+          <button class="chip" type="button">Recommend a miles card</button>
+          <button class="chip" type="button">What's my reward status?</button>
+          <button class="chip" type="button">When will I receive my reward?</button>
+        </div>
+
+        <p class="hero-note" id="heroNote">Static mockup - the assistant is not wired up in this file.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>What are you looking for?</h2>
+        <p>Pick a category and we will shortlist the right products for you.</p>
+      </div>
+      <div class="cat-row">
+        <button class="cat"><span class="ico">&#9992;&#65039;</span><span class="label">Miles</span></button>
+        <button class="cat"><span class="ico">&#128176;</span><span class="label">Cashback</span></button>
+        <button class="cat"><span class="ico">&#127873;</span><span class="label">Rewards</span></button>
+        <button class="cat"><span class="ico">&#128717;&#65039;</span><span class="label">Shopping</span></button>
+        <button class="cat"><span class="ico">&#128722;</span><span class="label">Groceries</span></button>
+        <button class="cat"><span class="ico">&#127958;&#65039;</span><span class="label">Travel</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section tint" id="cards">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Featured credit card offers</h2>
+        <p>Exclusive welcome offers, available only through SingSaver.</p>
+      </div>
+      <div class="card-grid">
+        <article class="pcard">
+          <div class="art" style="background:linear-gradient(135deg,#0C6C9D,var(--deep))">
+            <span class="chipart"></span><span class="issuer">Citibank</span>
+          </div>
+          <div class="body">
+            <h4>Citi Rewards Card</h4>
+            <p class="tagline">10X points on online and in-store shopping</p>
+            <div class="offer">S$400 cash via SingSaver</div>
+            <div class="meta"><b>Annual fee:</b> S$196.20 (first year waived)<br><b>Min. income:</b> S$30,000</div>
+            <div class="cta"><button class="btn btn-primary btn-sm" type="button">Apply now</button></div>
+          </div>
+        </article>
+        <article class="pcard">
+          <div class="art" style="background:linear-gradient(135deg,#006B97,var(--deep))">
+            <span class="chipart"></span><span class="issuer">DBS</span>
+          </div>
+          <div class="body">
+            <h4>DBS Altitude Card</h4>
+            <p class="tagline">Miles that never expire, on every dollar</p>
+            <div class="offer">S$450 cash or 30,000 miles</div>
+            <div class="meta"><b>Annual fee:</b> S$196.20 (first year waived)<br><b>Min. income:</b> S$30,000</div>
+            <div class="cta"><button class="btn btn-primary btn-sm" type="button">Apply now</button></div>
+          </div>
+        </article>
+        <article class="pcard">
+          <div class="art" style="background:linear-gradient(135deg,#77AA42,var(--deep))">
+            <span class="chipart"></span><span class="issuer">OCBC</span>
+          </div>
+          <div class="body">
+            <h4>OCBC 365 Card</h4>
+            <p class="tagline">Everyday cashback on dining, groceries and fuel</p>
+            <div class="offer">S$420 cash or a premium gift</div>
+            <div class="meta"><b>Annual fee:</b> S$196.20 (first two years waived)<br><b>Min. income:</b> S$30,000</div>
+            <div class="cta"><button class="btn btn-primary btn-sm" type="button">Apply now</button></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rewards">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Why Singaporeans choose SingSaver</h2>
+        <p>Rewards fulfilled, products compared, applications processed.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n">S$46M+</div><div class="l">worth of rewards fulfilled</div></div>
+        <div class="stat"><div class="n">380+</div><div class="l">financial products compared</div></div>
+        <div class="stat"><div class="n">1.3M</div><div class="l">product applications a year</div></div>
+        <div class="stat"><div class="n">113K+</div><div class="l">rewards fulfilled</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-cols">
+        <div>
+          <span class="wordmark inv" style="font-size:24px"><span class="wm-a">Sing</span><span class="wm-b">Sa<span class="wm-v">v</span>er</span></span>
+          <p class="blurb">SingSaver is part of MoneyHero Group, Greater Southeast Asia's leading personal finance platform.</p>
+        </div>
+        <div>
+          <h5>Credit Cards</h5>
+          <ul><li><a href="#cards">Cashback</a></li><li><a href="#cards">Air miles</a></li><li><a href="#cards">Rewards</a></li><li><a href="#cards">No annual fee</a></li></ul>
+        </div>
+        <div>
+          <h5>Insurance</h5>
+          <ul><li><a href="#cards">Travel</a></li><li><a href="#cards">Car</a></li><li><a href="#cards">Life &amp; health</a></li><li><a href="#cards">Home</a></li></ul>
+        </div>
+        <div>
+          <h5>Resources</h5>
+          <ul><li><a href="#rewards">Reward Tracker</a></li><li><a href="#cards">Blog</a></li><li><a href="#cards">Help Centre</a></li><li><a href="#cards">Giveaway winners</a></li></ul>
+        </div>
+        <div>
+          <h5>About</h5>
+          <ul><li><a href="#cards">Why SingSaver</a></li><li><a href="#cards">Careers</a></li><li><a href="#cards">Press</a></li><li><a href="#cards">Contact</a></li></ul>
+        </div>
+      </div>
+      <div class="footer-base">
+        <span>Demo recreation for an Ada product conversation. Not a live SingSaver property.</span>
+        <span>&copy; 2015-2026 SingSaver Pte Ltd. All rights reserved.</span>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ============================================ SCREEN 2: SS LOGIN -->
+<div class="screen" id="screen-login">
+  <div class="login-page">
+    <span class="wordmark inv lg mark"><span class="wm-a">Sing</span><span class="wm-b">Sa<span class="wm-v">v</span>er</span></span>
+
+    <div class="login-card">
+      <h2>Log in or sign up</h2>
+
+      <button class="google-btn" id="googleBtn" type="button">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.2h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.5-10.2 6.5-17.4z"/>
+          <path fill="#FBBC05" d="M10.5 28.7c-.6-1.6-.9-3.3-.9-5.2s.3-3.6.9-5.2l-7.9-6.1C.9 15.6 0 19.6 0 23.5s.9 7.9 2.6 11.3l7.9-6.1z"/>
+          <path fill="#34A853" d="M24 47c6.2 0 11.4-2 15.6-5.6l-7.7-6c-2.1 1.4-4.8 2.4-7.9 2.4-6.3 0-11.6-3.7-13.5-9.1l-7.9 6.1C6.5 42.6 14.6 47 24 47z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <div class="or-row"><span>or</span></div>
+
+      <form id="emailForm" autocomplete="off" novalidate>
+        <input id="emailInput" type="email" placeholder="Enter your Email" aria-label="Enter your Email">
+        <p class="login-err" id="emailErr">Enter a valid email address to continue.</p>
+        <button class="email-btn" type="submit">Continue with Email</button>
+      </form>
+
+      <label class="consent">
+        <input type="checkbox" id="consentBox">
+        <span>I consent to receiving marketing materials from SingSaver Pte Ltd / SingSaver Insurance Brokers Pte Ltd about their products, services, offers &amp; events by email, phone call, IM or text as per their <a href="#" onclick="return false">Privacy Policy</a></span>
+      </label>
+
+      <div class="login-legal">
+        By continuing, you agree to SingSaver's <a href="#" onclick="return false">Terms &amp; Conditions</a> and <a href="#" onclick="return false">Privacy Policy</a>
+      </div>
+    </div>
+
+    <span class="demo-tag dark">Mockup - not a real SingSaver login</span>
+    <p class="login-foot">&copy; 2015-2026 SingSaver Pte Ltd. All rights reserved.</p>
+    <button class="login-back" id="loginBack" type="button">&larr; Back to singsaver.com.sg</button>
+  </div>
+</div>
+
+<!-- ==================================== SCREEN 3: GOOGLE CHOOSER -->
+<div class="screen" id="screen-google">
+  <div class="g-page">
+    <span class="demo-tag">Mockup - not a real Google sign-in</span>
+    <div class="g-card">
+      <div class="g-head">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.2 17.7 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.2h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.5-10.2 6.5-17.4z"/>
+          <path fill="#FBBC05" d="M10.5 28.7c-.6-1.6-.9-3.3-.9-5.2s.3-3.6.9-5.2l-7.9-6.1C.9 15.6 0 19.6 0 23.5s.9 7.9 2.6 11.3l7.9-6.1z"/>
+          <path fill="#34A853" d="M24 47c6.2 0 11.4-2 15.6-5.6l-7.7-6c-2.1 1.4-4.8 2.4-7.9 2.4-6.3 0-11.6-3.7-13.5-9.1l-7.9 6.1C6.5 42.6 14.6 47 24 47z"/>
+        </svg>
+        Sign in with Google
+      </div>
+      <div class="g-body">
+        <div>
+          <h1>Choose an account</h1>
+          <p class="to">to continue to <a href="#" onclick="return false">singsaver.com.sg</a></p>
+        </div>
+        <div>
+          <button class="g-acct" id="gAcct" type="button">
+            <span class="g-av">JP</span>
+            <span>
+              <span class="g-nm">Jia Peng Chua</span><br>
+              <span class="g-em">jiapeng.chua@ada.support</span>
+            </span>
+          </button>
+          <button class="g-acct" id="gOther" type="button">
+            <span class="g-ico">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/>
+                <path d="M6.4 18.6a6.3 6.3 0 0 1 11.2 0"/>
+              </svg>
+            </span>
+            <span class="g-nm">Use another account</span>
+          </button>
+          <p class="g-busy" id="gBusy">Signing you in and returning to singsaver.com.sg...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Screen router + mock login.
+
+   Three screens stand in for the three pages in the screenshots:
+     home    ->  singsaver.com.sg
+     login   ->  singsaver.com.sg/login?redirect_uri=...
+     google  ->  accounts.google.com/.../accountchooser?client_id=...
+
+   The URL is real: each step pushes its own history entry, and the
+   post-login landing carries login=true&name=<first name>, so browser
+   back/forward work and the signed-in URL is shareable.
+
+   Local files have a null origin, where history.pushState throws. When
+   that happens we fall back to writing the same params into the hash, so
+   the URL still reads ...#login=true&name=jiapeng.
+   ===================================================================== */
+
+var GOOGLE_CLIENT_ID = '735132770320-5s7v3bcjboiefi11ems88jlced1al6pm.apps.googleusercontent.com';
+var REDIRECT_URI = 'https://www.singsaver.com.sg/';
+var DEMO_EMAIL = 'jiapeng.chua@ada.support';
+
+var el = function (id) { return document.getElementById(id); };
+
+/* -------------------------------------------------------------- URL I/O */
+
+function params() {
+  // Read the query string first, then merge anything in the hash - the hash
+  // is where the file:// fallback writes, and a copied link may use either.
+  var out = {};
+  function eat(s) {
+    if (!s) return;
+    s.replace(/^[?#]/, '').split('&').forEach(function (pair) {
+      if (!pair) return;
+      var i = pair.indexOf('=');
+      var k = i < 0 ? pair : pair.slice(0, i);
+      var v = i < 0 ? '' : pair.slice(i + 1);
+      try { out[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' ')); }
+      catch (e) { out[k] = v; }
+    });
+  }
+  eat(location.search);
+  eat(location.hash);
+  return out;
+}
+
+function setUrl(query, replace) {
+  var qs = Object.keys(query).map(function (k) {
+    return encodeURIComponent(k) + '=' + encodeURIComponent(query[k]);
+  }).join('&');
+
+  var path = location.pathname + (qs ? '?' + qs : '');
+  try {
+    history[replace ? 'replaceState' : 'pushState']({ q: query }, '', path);
+  } catch (e) {
+    // null-origin document (opened from disk): same params, in the hash.
+    if (replace && history.replaceState) {
+      try { history.replaceState({ q: query }, '', location.pathname + (qs ? '#' + qs : '')); return; }
+      catch (e2) { /* fall through */ }
+    }
+    location.hash = qs;
+  }
+}
+
+/* ------------------------------------------------------------ rendering */
+
+function firstName(email) {
+  var local = String(email || '').split('@')[0] || 'guest';
+  return local.split(/[._\-+]/)[0].toLowerCase();
+}
+
+function displayName(name) {
+  if (name === 'jiapeng') return 'Jia Peng Chua';        // the screenshot's account
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function initials(full) {
+  // First two words, so "Jia Peng Chua" reads JP - matching the Google avatar.
+  var bits = full.trim().split(/\s+/).filter(Boolean);
+  var a = bits[0] ? bits[0].charAt(0) : '?';
+  var b = bits[1] ? bits[1].charAt(0) : '';
+  return (a + b).toUpperCase();
+}
+
+function show(screen) {
+  ['home', 'login', 'google'].forEach(function (s) {
+    el('screen-' + s).classList.toggle('on', s === screen);
+  });
+  if (screen !== 'home') window.scrollTo(0, 0);
+}
+
+function renderSignedIn(p) {
+  var signedIn = p.login === 'true' && !!p.name;
+  var chip = el('userChip');
+
+  if (signedIn) {
+    var full = displayName(p.name);
+    el('chipName').innerHTML = full + '<small>SingSaver Member</small>';
+    el('chipAvatar').textContent = initials(full);
+    chip.classList.add('on');
+    el('acctBtn').style.display = 'none';
+
+    el('welcomeName').textContent = full;
+    el('welcomeUrl').textContent = (location.search || location.hash || '(none)');
+    el('welcome').classList.add('on');
+  } else {
+    chip.classList.remove('on');
+    el('acctBtn').style.display = '';
+    el('welcome').classList.remove('on');
+  }
+}
+
+function route() {
+  var p = params();
+  var screen = p.screen === 'login' || p.screen === 'google' ? p.screen : 'home';
+  show(screen);
+  renderSignedIn(p);
+  el('gBusy').classList.remove('on');
+  document.title = screen === 'google'
+    ? 'Sign in - Google Accounts'
+    : screen === 'login'
+      ? 'Log in or sign up | SingSaver'
+      : 'SingSaver - Save, Protect and Grow Your Money';
+}
+
+/* --------------------------------------------------------------- steps */
+
+function goLogin() {
+  setUrl({ screen: 'login', redirect_uri: REDIRECT_URI });
+  route();
+}
+
+function goGoogle() {
+  setUrl({ screen: 'google', client_id: GOOGLE_CLIENT_ID, redirect_uri: REDIRECT_URI });
+  route();
+}
+
+// The step the whole exercise is about: land back on the home page with
+// login=true&name=<first name> in the URL.
+function goHomeSignedIn(email) {
+  setUrl({ login: 'true', name: firstName(email) }, true);
+  route();
+}
+
+function goHomeAnon() {
+  setUrl({}, true);
+  route();
+}
+
+/* ---------------------------------------------------------------- wire */
+
+el('acctBtn').addEventListener('click', goLogin);
+el('loginBack').addEventListener('click', goHomeAnon);
+el('googleBtn').addEventListener('click', goGoogle);
+
+el('emailForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var v = el('emailInput').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { el('emailErr').classList.add('on'); return; }
+  el('emailErr').classList.remove('on');
+  goHomeSignedIn(v);
+});
+el('emailInput').addEventListener('input', function () { el('emailErr').classList.remove('on'); });
+
+el('gAcct').addEventListener('click', function () {
+  el('gBusy').classList.add('on');
+  el('gAcct').disabled = true;
+  el('gOther').disabled = true;
+  setTimeout(function () {
+    el('gAcct').disabled = false;
+    el('gOther').disabled = false;
+    goHomeSignedIn(DEMO_EMAIL);   // -> ?login=true&name=jiapeng
+  }, 900);
+});
+
+el('gOther').addEventListener('click', function () {
+  goLogin();
+  el('emailInput').focus();
+});
+
+el('signOutBtn').addEventListener('click', goHomeAnon);
+
+// Hero search bar is decorative here - no assistant backend in a static file.
+el('searchForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  el('heroNote').textContent = 'Static mockup - the assistant is not wired up in this file.';
+});
+Array.prototype.forEach.call(document.querySelectorAll('#suggestions .chip'), function (b) {
+  b.addEventListener('click', function () { el('searchInput').value = b.textContent; el('searchInput').focus(); });
+});
+
+window.addEventListener('popstate', route);
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
