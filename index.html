@@ -354,6 +354,13 @@ a:hover { text-decoration: underline; }
 .g-busy { padding: 0 8px 6px; font-size: 13.5px; color: #5F6368; display: none; }
 .g-busy.on { display: block; }
 
+/* ============================================== Ada widget gating
+   The widget is fixed-position, so it would float over the SingSaver login
+   and Google screens. Hide it there rather than stop/start-ing the SDK. */
+body.ada-hidden #ada-button-frame,
+body.ada-hidden #ada-chat-frame,
+body.ada-hidden #ada-embed-container { display: none !important; }
+
 /* ================================================== demo marker
    Published on a public URL, so the two imitation screens carry a visible
    "not the real thing" label. Purely additive - it never covers a control. */
@@ -428,7 +435,8 @@ a:hover { text-decoration: underline; }
   <!-- Shown only after the login round-trip, and it reads the URL back out. -->
   <div class="welcome" id="welcome">
     <div class="wrap">
-      <span>Signed in as <b id="welcomeName">-</b>. Session picked up from the URL: <code id="welcomeUrl">-</code></span>
+      <span>Signed in as <b id="welcomeName">-</b>. From the URL: <code id="welcomeUrl">-</code></span>
+      <span>Sent to Ada as meta fields: <code id="welcomeMeta">-</code></span>
     </div>
   </div>
 
@@ -464,7 +472,7 @@ a:hover { text-decoration: underline; }
           <button class="chip" type="button">When will I receive my reward?</button>
         </div>
 
-        <p class="hero-note" id="heroNote">Static mockup - the assistant is not wired up in this file.</p>
+        <p class="hero-note" id="heroNote">Ask here and it opens the Ada assistant, bottom right.</p>
       </div>
     </div>
   </section>
@@ -687,6 +695,14 @@ var GOOGLE_CLIENT_ID = '735132770320-5s7v3bcjboiefi11ems88jlced1al6pm.apps.googl
 var REDIRECT_URI = 'https://www.singsaver.com.sg/';
 var DEMO_EMAIL = 'jiapeng.chua@ada.support';
 
+/* Ada AI Agent - apac-genonly.ada.support. Bare handle: /api/chatters answers on
+   the default cluster, so no `cluster` setting is needed. */
+var ADA_HANDLE = 'apac-genonly';
+
+// Email is only known inside the session that just signed in; a reload leaves
+// just login=true&name=... in the URL, so the meta fields degrade gracefully.
+var sessionEmail = null;
+
 var el = function (id) { return document.getElementById(id); };
 
 /* -------------------------------------------------------------- URL I/O */
@@ -769,6 +785,7 @@ function renderSignedIn(p) {
 
     el('welcomeName').textContent = full;
     el('welcomeUrl').textContent = (location.search || location.hash || '(none)');
+    el('welcomeMeta').textContent = metaSummary(metaFields(p));
     el('welcome').classList.add('on');
   } else {
     chip.classList.remove('on');
@@ -777,11 +794,47 @@ function renderSignedIn(p) {
   }
 }
 
+/* --------------------------------------------------------- Ada meta fields */
+
+// What the agent gets. login_state and name are the two the agent branches on;
+// full_name and email are there for a personalised greeting when we have them.
+function metaFields(p) {
+  var signedIn = p.login === 'true' && !!p.name;
+  var fields = {
+    login_state: signedIn ? 'logged_in' : 'logged_out',
+    logged_in: signedIn,
+    name: signedIn ? p.name : '',
+    full_name: signedIn ? displayName(p.name) : ''
+  };
+  if (signedIn && sessionEmail) fields.email = sessionEmail;
+  return fields;
+}
+
+function metaSummary(fields) {
+  return Object.keys(fields).map(function (k) {
+    return k + '=' + (fields[k] === '' ? '""' : String(fields[k]));
+  }).join('  ');
+}
+
+// Called on every route change. Before the SDK is up, window.adaSettings is the
+// handoff (embed2.js reads it on load); after, setMetaFields updates the live
+// conversation without resetting it, so a mid-chat login is picked up in place.
+function pushMeta(fields) {
+  if (window.adaSettings) window.adaSettings.metaFields = fields;
+  if (!window.adaEmbed || !window.adaEmbed.setMetaFields) return;
+  try {
+    var r = window.adaEmbed.setMetaFields(fields);
+    if (r && r.catch) r.catch(function () { /* chat frame not up yet */ });
+  } catch (e) { /* SDK not ready - adaSettings above still carries the values */ }
+}
+
 function route() {
   var p = params();
   var screen = p.screen === 'login' || p.screen === 'google' ? p.screen : 'home';
   show(screen);
   renderSignedIn(p);
+  document.body.classList.toggle('ada-hidden', screen !== 'home');
+  pushMeta(metaFields(p));
   el('gBusy').classList.remove('on');
   document.title = screen === 'google'
     ? 'Sign in - Google Accounts'
@@ -805,11 +858,13 @@ function goGoogle() {
 // The step the whole exercise is about: land back on the home page with
 // login=true&name=<first name> in the URL.
 function goHomeSignedIn(email) {
+  sessionEmail = email || null;
   setUrl({ login: 'true', name: firstName(email) }, true);
-  route();
+  route();   // route() pushes the new meta fields to Ada
 }
 
 function goHomeAnon() {
+  sessionEmail = null;
   setUrl({}, true);
   route();
 }
@@ -847,10 +902,28 @@ el('gOther').addEventListener('click', function () {
 
 el('signOutBtn').addEventListener('click', goHomeAnon);
 
-// Hero search bar is decorative here - no assistant backend in a static file.
+/* Hero search bar hands the question to the Ada widget. It fills the composer
+   and opens the chat rather than calling sendMessage(): a send fired during the
+   agent's welcome push is silently dropped, so let the visitor press enter. */
 el('searchForm').addEventListener('submit', function (e) {
   e.preventDefault();
-  el('heroNote').textContent = 'Static mockup - the assistant is not wired up in this file.';
+  var q = el('searchInput').value.trim();
+  if (!q) return;
+
+  if (!window.adaEmbed) {
+    el('heroNote').textContent = 'The assistant is still connecting - try again in a moment.';
+    return;
+  }
+  try {
+    window.adaEmbed.setComposerText(q);
+    var open = window.adaEmbed.isChatOpen && window.adaEmbed.isChatOpen();
+    if (open && open.then) { open.then(function (o) { if (!o) window.adaEmbed.toggle(); }); }
+    else if (!open) { window.adaEmbed.toggle(); }
+    el('searchInput').value = '';
+    el('heroNote').textContent = 'Handed to the assistant, bottom right - press enter to send.';
+  } catch (err) {
+    el('heroNote').textContent = 'Could not reach the assistant: ' + (err && err.message ? err.message : 'unknown error');
+  }
 });
 Array.prototype.forEach.call(document.querySelectorAll('#suggestions .chip'), function (b) {
   b.addEventListener('click', function () { el('searchInput').value = b.textContent; el('searchInput').focus(); });
@@ -858,7 +931,22 @@ Array.prototype.forEach.call(document.querySelectorAll('#suggestions .chip'), fu
 
 window.addEventListener('popstate', route);
 window.addEventListener('hashchange', route);
+
+/* embed2.js reads window.adaSettings when it loads, so seed it from the URL
+   before the tag below runs. The id="__ada" + data-handle pair is what actually
+   auto-starts the SDK - adaSettings.handle alone does not. */
+window.adaSettings = {
+  handle: ADA_HANDLE,
+  metaFields: metaFields(params()),
+  adaReadyCallback: function () {
+    // Re-push in case the visitor signed in while the SDK was still booting.
+    pushMeta(metaFields(params()));
+  }
+};
+
 route();
 </script>
+
+<script id="__ada" data-handle="apac-genonly" src="https://static.ada.support/embed2.js" async></script>
 </body>
 </html>
